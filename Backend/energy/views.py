@@ -74,13 +74,21 @@ def health_check(request):
             status=status.HTTP_503_SERVICE_UNAVAILABLE,
         )
 
+    env_count = 0
+    ds_count = 0
+    try:
+        env_count = Environment.objects.count()
+        ds_count = DatasetUpload.objects.count()
+    except Exception:
+        db_status = 'connected (migrations pending)'
+
     return Response(
         {
             'status': 'healthy',
             'service': 'VOLTARA AI Backend',
             'database': db_status,
-            'environments_count': Environment.objects.count(),
-            'datasets_count': DatasetUpload.objects.count(),
+            'environments_count': env_count,
+            'datasets_count': ds_count,
             'timestamp': timezone.now().isoformat(),
         },
         status=status.HTTP_200_OK,
