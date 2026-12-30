@@ -174,3 +174,39 @@ class EnergyAssistantTests(APITestCase):
             self.assertIn('300.00 kWh', res.data['reply'])
 
         self.client.delete(f'/api/datasets/{ds_id}/')
+
+
+class AuthApiTests(APITestCase):
+    """Tests for user registration, login, token verification, and logout."""
+
+    def test_register_login_me_and_logout(self):
+        reg = self.client.post(
+            '/api/auth/register/',
+            {'name': 'Lokesh', 'email': 'lokesh@voltara.ai', 'password': 'securepassword'},
+            format='json',
+        )
+        self.assertEqual(reg.status_code, status.HTTP_201_CREATED)
+        token = reg.data['token']
+        self.assertEqual(reg.data['user']['email'], 'lokesh@voltara.ai')
+
+        # Fetch profile using token
+        self.client.credentials(HTTP_AUTHORIZATION=f'Token {token}')
+        me = self.client.get('/api/auth/me/')
+        self.assertEqual(me.status_code, status.HTTP_200_OK)
+        self.assertEqual(me.data['name'], 'Lokesh')
+
+        # Logout revokes token
+        out = self.client.post('/api/auth/logout/')
+        self.assertEqual(out.status_code, status.HTTP_200_OK)
+        me_after = self.client.get('/api/auth/me/')
+        self.assertEqual(me_after.status_code, status.HTTP_401_UNAUTHORIZED)
+
+        # Login again
+        self.client.credentials()
+        login = self.client.post(
+            '/api/auth/login/',
+            {'email': 'lokesh@voltara.ai', 'password': 'securepassword'},
+            format='json',
+        )
+        self.assertEqual(login.status_code, status.HTTP_200_OK)
+        self.assertIn('token', login.data)

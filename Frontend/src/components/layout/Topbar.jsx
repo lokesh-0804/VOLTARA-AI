@@ -22,7 +22,7 @@ export default function Topbar({ pageTitle, onToggleSidebar }) {
           <Menu size={18} />
         </button>
         <div className="topbar-brand-inline">
-          <ThorHammerLogo size={19} />
+          <ThorHammerLogo size={26} />
           <span className="topbar-page-title">VOLTARA AI</span>
           <span className="topbar-divider">/</span>
           <span className="topbar-full-name">{pageTitle}</span>

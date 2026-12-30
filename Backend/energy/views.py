@@ -2,11 +2,15 @@ from pathlib import Path
 import uuid
 
 from django.conf import settings
+from django.contrib.auth import authenticate
+from django.contrib.auth.models import User
 from django.db import connection
 from django.utils import timezone
 from rest_framework import status, viewsets
-from rest_framework.decorators import api_view, parser_classes
+from rest_framework.authtoken.models import Token
+from rest_framework.decorators import api_view, parser_classes, permission_classes
 from rest_framework.parsers import MultiPartParser, FormParser
+from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
 
 from .models import Environment, Equipment, EnergyReading, DatasetUpload
@@ -261,3 +265,108 @@ def assistant_chat(request):
             {'error': str(exc)},
             status=status.HTTP_503_SERVICE_UNAVAILABLE,
         )
+
+
+@api_view(['POST'])
+def register_user(request):
+    """Register a new VOLTARA AI user account and issue an API token."""
+    name = (request.data.get('name') or '').strip()
+    email = (request.data.get('email') or '').strip().lower()
+    password = request.data.get('password') or ''
+
+    if not email or '@' not in email:
+        return Response(
+            {'error': 'Please provide a valid email address.'},
+            status=status.HTTP_400_BAD_REQUEST,
+        )
+    if len(password) < 6:
+        return Response(
+            {'error': 'Password must be at least 6 characters long.'},
+            status=status.HTTP_400_BAD_REQUEST,
+        )
+    if User.objects.filter(username=email).exists() or User.objects.filter(email=email).exists():
+        return Response(
+            {'error': 'An account with this email already exists. Please log in.'},
+            status=status.HTTP_400_BAD_REQUEST,
+        )
+
+    display_name = name or email.split('@')[0]
+    user = User.objects.create_user(
+        username=email,
+        email=email,
+        password=password,
+        first_name=display_name[:150],
+    )
+    token, _ = Token.objects.get_or_create(user=user)
+    return Response(
+        {
+            'token': token.key,
+            'user': {
+                'id': user.id,
+                'name': user.first_name or user.username,
+                'email': user.email,
+            },
+        },
+        status=status.HTTP_201_CREATED,
+    )
+
+
+@api_view(['POST'])
+def login_user(request):
+    """Authenticate an existing user by email and password and return their API token."""
+    email = (request.data.get('email') or '').strip().lower()
+    password = request.data.get('password') or ''
+
+    if not email or not password:
+        return Response(
+            {'error': 'Email and password are required.'},
+            status=status.HTTP_400_BAD_REQUEST,
+        )
+
+    user = authenticate(username=email, password=password)
+    if not user:
+        matched = User.objects.filter(email=email).first()
+        if matched:
+            user = authenticate(username=matched.username, password=password)
+
+    if not user:
+        return Response(
+            {'error': 'Invalid email or password.'},
+            status=status.HTTP_401_UNAUTHORIZED,
+        )
+
+    token, _ = Token.objects.get_or_create(user=user)
+    return Response(
+        {
+            'token': token.key,
+            'user': {
+                'id': user.id,
+                'name': user.first_name or user.username,
+                'email': user.email,
+            },
+        },
+        status=status.HTTP_200_OK,
+    )
+
+
+@api_view(['GET'])
+@permission_classes([IsAuthenticated])
+def current_user(request):
+    """Return the currently authenticated user's profile."""
+    user = request.user
+    return Response(
+        {
+            'id': user.id,
+            'name': user.first_name or user.username,
+            'email': user.email or user.username,
+        },
+        status=status.HTTP_200_OK,
+    )
+
+
+@api_view(['POST'])
+@permission_classes([IsAuthenticated])
+def logout_user(request):
+    """Revoke the user's active authentication token."""
+    Token.objects.filter(user=request.user).delete()
+    return Response({'detail': 'Logged out successfully.'}, status=status.HTTP_200_OK)

@@ -3,6 +3,7 @@ import ElectricBackground from './components/electric/ElectricBackground';
 import Sidebar, { NAV_ITEMS } from './components/layout/Sidebar';
 import Topbar from './components/layout/Topbar';
 import ThorAssistant from './components/thor/ThorAssistant';
+import LandingPage from './pages/LandingPage';
 import OverviewPage from './pages/OverviewPage';
 import EnvironmentManagementPage from './pages/EnvironmentManagementPage';
 import DatasetUploadPage from './pages/DatasetUploadPage';
@@ -17,6 +18,7 @@ import { energyApi } from './services/api';
 import { INITIAL_ENVIRONMENTS } from './data/mockData';
 
 export default function App() {
+  const [showDashboard, setShowDashboard] = useState(false);
   const [activePage, setActivePage] = useState('overview');
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
@@ -87,19 +89,9 @@ export default function App() {
           />
         );
       case 'analytics':
-        return (
-          <EnergyAnalyticsPage
-            activeDataset={activeDataset}
-            onNavigate={setActivePage}
-          />
-        );
+        return <EnergyAnalyticsPage activeDataset={activeDataset} onNavigate={setActivePage} />;
       case 'forecasting':
-        return (
-          <DemandForecastingPage
-            activeDataset={activeDataset}
-            onNavigate={setActivePage}
-          />
-        );
+        return <DemandForecastingPage activeDataset={activeDataset} onNavigate={setActivePage} />;
       case 'agents':
         return <AIAgentMonitoringPage />;
       case 'optimization':
@@ -122,6 +114,18 @@ export default function App() {
     }
   };
 
+  if (!showDashboard) {
+    return (
+      <>
+        <ElectricBackground />
+        <LandingPage
+          backendStatus={backendStatus}
+          onGetStarted={() => setShowDashboard(true)}
+        />
+      </>
+    );
+  }
+
   return (
     <>
       <ElectricBackground />
@@ -133,13 +137,11 @@ export default function App() {
           onClose={() => setSidebarOpen(false)}
           collapsed={sidebarCollapsed}
           onToggleCollapse={() => setSidebarCollapsed((prev) => !prev)}
+          onBackToHome={() => setShowDashboard(false)}
         />
-        <div
-          className={`main-wrapper ${sidebarCollapsed ? 'sidebar-collapsed' : ''}`}
-        >
+        <div className={`main-wrapper ${sidebarCollapsed ? 'sidebar-collapsed' : ''}`}>
           <Topbar
             pageTitle={currentNav.label}
-            backendStatus={backendStatus}
             onToggleSidebar={() => setSidebarOpen((prev) => !prev)}
           />
           <main className="main-content">{renderPage()}</main>

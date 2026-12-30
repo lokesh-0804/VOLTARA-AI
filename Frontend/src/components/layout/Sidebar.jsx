@@ -17,6 +17,7 @@ import {
   LogOut,
   Check,
   User,
+  Home,
 } from 'lucide-react';
 import ThorHammerLogo from '../common/ThorHammerLogo';
 
@@ -53,6 +54,7 @@ export default function Sidebar({
   onClose,
   collapsed,
   onToggleCollapse,
+  onBackToHome,
 }) {
   const [accounts, setAccounts] = useState(() => {
     try {
@@ -146,8 +148,8 @@ export default function Sidebar({
       <aside className={`sidebar ${isOpen ? 'open' : ''} ${collapsed ? 'collapsed' : ''}`}>
         <div className="sidebar-brand" style={{ justifyContent: collapsed ? 'center' : 'space-between' }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
-            <div className="brand-icon">
-              <ThorHammerLogo size={20} />
+            <div className="brand-icon" style={{ padding: 0, overflow: 'hidden', border: 'none', background: 'transparent' }}>
+              <ThorHammerLogo size={34} />
             </div>
             <div className="brand-text-group">
               <span className="brand-title">VOLTARA AI</span>
@@ -223,8 +225,8 @@ export default function Sidebar({
           })}
         </nav>
 
-        {/* Fixed Bottom Login Email & Account Section */}
-        <div className="sidebar-footer">
+        {/* Fixed Bottom Mail & Name Account Section */}
+        <div className="sidebar-footer" style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
           {menuOpen && !collapsed && (
             <div className="account-dropdown" role="menu">
               {accounts.length > 0 && (
@@ -245,7 +247,7 @@ export default function Sidebar({
                           {acc.email}
                         </div>
                       </div>
-                      {acc.email === activeEmail && <Check size={14} color="#00d68f" />}
+                      {acc.email === activeEmail && <Check size={14} color="#10b981" />}
                     </button>
                   ))}
                   <div style={{ height: 1, background: 'rgba(255, 255, 255, 0.08)', margin: '2px 0' }} />
@@ -256,7 +258,7 @@ export default function Sidebar({
                 <button
                   type="button"
                   className="account-menu-item"
-                  style={{ color: '#00d9ff' }}
+                  style={{ color: '#f59e0b' }}
                   onClick={() => setShowAddForm(true)}
                 >
                   <span style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
@@ -306,6 +308,19 @@ export default function Sidebar({
             </div>
           )}
 
+          {onBackToHome && (
+            <button
+              type="button"
+              className="btn btn-secondary btn-sm"
+              style={{ width: '100%', justifyContent: collapsed ? 'center' : 'flex-start' }}
+              onClick={onBackToHome}
+              title="Back to Home"
+            >
+              <Home size={15} />
+              <span className="nav-label">Home</span>
+            </button>
+          )}
+
           <button
             type="button"
             className="account-trigger"
@@ -317,7 +332,7 @@ export default function Sidebar({
                 setMenuOpen((prev) => !prev);
               }
             }}
-            title={activeAccount ? `${activeAccount.name} (${activeAccount.email})` : 'Sign in / Add Account'}
+            title={activeAccount ? `${activeAccount.name} (${activeAccount.email})` : 'Add account email'}
           >
             <div style={{ display: 'flex', alignItems: 'center', gap: 10, minWidth: 0 }}>
               <div className="account-avatar">
@@ -326,9 +341,9 @@ export default function Sidebar({
               </div>
               <div className="account-meta" style={{ minWidth: 0 }}>
                 <div style={{ fontSize: 12.5, fontWeight: 600, color: '#f8fafc', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
-                  {activeAccount ? activeAccount.name : 'Sign in'}
+                  {activeAccount ? activeAccount.name : 'Operator'}
                 </div>
-                <div className="mono" style={{ fontSize: 11, color: activeAccount ? '#00d9ff' : '#9ca3af', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+                <div className="mono" style={{ fontSize: 11, color: activeAccount ? '#f59e0b' : '#9ca3af', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
                   {activeAccount ? activeAccount.email : 'Add account email'}
                 </div>
               </div>
