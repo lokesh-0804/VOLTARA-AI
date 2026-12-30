@@ -28,7 +28,7 @@ SECRET_KEY = os.environ.get(
 DEBUG = os.environ.get('DJANGO_DEBUG', 'True').lower() in ('true', '1', 'yes')
 
 ALLOWED_HOSTS = [
-    h.strip()
+    h.strip().replace('https://', '').replace('http://', '').rstrip('/')
     for h in os.environ.get(
         'DJANGO_ALLOWED_HOSTS',
         'localhost,127.0.0.1,voltara-ai.onrender.com,.onrender.com',
@@ -41,7 +41,8 @@ if _render_host and _render_host not in ALLOWED_HOSTS:
     ALLOWED_HOSTS.append(_render_host)
 if os.environ.get('RENDER') and '.onrender.com' not in ALLOWED_HOSTS:
     ALLOWED_HOSTS.append('.onrender.com')
-
+if 'voltara-ai.onrender.com' not in ALLOWED_HOSTS:
+    ALLOWED_HOSTS.append('voltara-ai.onrender.com')
 
 # Application definition
 
